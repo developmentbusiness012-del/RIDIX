@@ -16,7 +16,7 @@ const SECTIONS = [
       },
       {
         q: "À quoi sert le type d'activité ?",
-        a: "RIDIX adapte votre espace à votre métier. Prestation de services : factures à encaisser, prix moyen d'une prestation, charges fixes, sans stock. Vente au détail : ventes du jour, panier moyen, vente rapide, stock et alertes de rupture. Vente en gros : créances clients, dettes fournisseurs, marge brute et stock en volume. Les catégories d'écritures, les onglets et les alertes changent aussi. Vous pouvez le modifier dans Paramètres > Type d'activité ; vos écritures sont conservées.",
+        a: "RIDIX adapte votre espace à votre métier. Prestation de services : factures à encaisser, prix moyen d'une prestation, charges fixes, et si vous le souhaitez la vente de produits et l'achat de marchandise avec un stock synchronisé (comme une coiffeuse qui vend aussi des produits capillaires). Vente au détail : ventes du jour, panier moyen, vente rapide, stock et alertes de rupture. Vente en gros : créances clients, dettes fournisseurs, marge brute et stock en volume. Les catégories d'écritures, les onglets et les alertes changent aussi. Vous pouvez le modifier dans Paramètres > Type d'activité ; vos écritures sont conservées.",
       },
       {
         q: "Comment un employé rejoint-il mon entreprise ?",

@@ -819,7 +819,7 @@ export default function Dashboard({ session, role, plan: initialPlan, premiumExp
         {bp.id && (
           <>
             {bp.quickActions.length > 0 && (
-              <div className="grid grid-cols-3 gap-2 mb-4">
+              <div className={`grid gap-2 mb-4 ${bp.quickActions.length > 3 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
                 {bp.quickActions.map((a) => {
                   const tones = { emerald: "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10", rose: "border-rose-500/40 text-rose-300 hover:bg-rose-500/10", amber: "border-amber-500/40 text-amber-300 hover:bg-amber-500/10" };
                   return (
@@ -930,7 +930,7 @@ export default function Dashboard({ session, role, plan: initialPlan, premiumExp
           </div>
 
           <div className="bg-slate-900/60 border border-slate-800 rounded-md p-4">
-            <h3 className="font-serif text-sm text-slate-300 mb-3">{bp.recetteChart === "categorie" ? (bp.id === "services" ? "Vos prestations par catégorie" : "Vos ventes par catégorie") : "Répartition par profil"}</h3>
+            <h3 className="font-serif text-sm text-slate-300 mb-3">{bp.recetteChart === "categorie" ? (bp.id === "services" ? "Vos recettes par catégorie" : "Vos ventes par catégorie") : "Répartition par profil"}</h3>
             {(bp.recetteChart === "categorie" ? repartitionRecettes : repartitionType).length === 0 ? (
               <p className="text-xs text-slate-500 mt-8 text-center">Aucune donnée sur la période</p>
             ) : (

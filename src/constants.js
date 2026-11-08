@@ -33,6 +33,7 @@ export const CATEGORIE_LIGNE = {
   "Financement reçu": "financements_recus",
   "Autre recette": "autres_revenus",
   // Catégories propres aux profils d'activité (voir businessProfiles.js)
+  "Vente de produits": "ventes",
   "Consultation / Conseil": "ventes",
   "Abonnement / Contrat récurrent": "ventes",
   "Acompte client": "ventes",

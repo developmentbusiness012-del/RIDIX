@@ -16,28 +16,31 @@ export const BUSINESS_TYPES = {
     label: "Prestation de services",
     short: "Services",
     icon: Briefcase,
-    tagline: "Vous vendez votre savoir-faire, votre temps ou une intervention.",
-    examples: "Coiffure, couture, plomberie, consulting, transport, réparation, formation…",
-    entryPlaceholder: "Ex : Coupe + brushing — Mme Nkono",
-    welcome: "Facturez vos prestations, suivez vos factures à encaisser et gardez vos charges sous contrôle.",
+    tagline: "Vous vendez votre savoir-faire ou une intervention — et, si vous le souhaitez, aussi des produits.",
+    examples: "Coiffure, couture, plomberie, garage, consulting, formation… avec ou sans vente de produits.",
+    welcome: "Facturez vos prestations, vendez et achetez des produits avec un stock synchronisé, suivez vos factures à encaisser et gardez vos charges sous contrôle.",
     // vocabulaire
-    newEntryLabel: "Nouvelle prestation",
-    incomeLabel: "Prestation",
-    revenueKpi: "Prestations facturées",
-    expenseHint: "Charges de l'activité",
-    emptyHint: "Enregistrez votre première prestation pour voir votre activité apparaître ici.",
+    newEntryLabel: "Nouvelle opération",
+    incomeLabel: "Prestation / vente",
+    revenueKpi: "Chiffre d'affaires",
+    expenseHint: "Charges et achats de l'activité",
+    entryPlaceholder: "Ex : Coupe + brushing — Mme Nkono",
+    emptyHint: "Enregistrez votre première prestation ou vente de produit pour voir votre activité apparaître ici.",
     // catégories d'écritures
-    categoriesRecette: ["Prestation de service", "Consultation / Conseil", "Abonnement / Contrat récurrent", "Acompte client", "Financement reçu", "Autre recette"],
-    categoriesDepense: ["Sous-traitance", "Salaires", "Loyer", "Déplacements & transport", "Matériel & logiciels", "Marketing", "Impôts & taxes", "Frais bancaires / change", "Autre dépense"],
-    // organisation
-    showStock: false,
+    categoriesRecette: ["Prestation de service", "Vente de produits", "Consultation / Conseil", "Abonnement / Contrat récurrent", "Acompte client", "Financement reçu", "Autre recette"],
+    categoriesDepense: ["Achat marchandise", "Sous-traitance", "Salaires", "Loyer", "Déplacements & transport", "Matériel & logiciels", "Marketing", "Impôts & taxes", "Frais bancaires / change", "Autre dépense"],
+    // Le choix d'un produit du stock n'est proposé que pour les ventes de produits et les achats de marchandise
+    productCategories: ["Vente de produits", "Achat marchandise"],
+    // organisation : activité commerciale optionnelle (stock) en plus des prestations
+    showStock: true,
     showOpType: false,
-    tabs: { order: ["bord", "credits", "bilan", "analyse", "dataroom", "intelligence", "app"], labels: { credits: "Factures & créances" } },
+    tabs: { order: ["bord", "stock", "credits", "bilan", "analyse", "dataroom", "intelligence", "app"], labels: { stock: "Produits & stock", credits: "Factures & créances" } },
     recetteChart: "categorie",
     quickActions: [
       { id: "prestation", label: "Nouvelle prestation", icon: Zap, entry: { sens: "recette", categorie: "Prestation de service" }, tone: "emerald" },
+      { id: "vente", label: "Vente de produit", icon: ShoppingBag, entry: { sens: "recette", categorie: "Vente de produits" }, tone: "emerald" },
+      { id: "achat", label: "Achat marchandise", icon: Truck, entry: { sens: "depense", categorie: "Achat marchandise" }, tone: "rose" },
       { id: "encaisser", label: "Facture à encaisser", icon: Receipt, tab: "credits", tone: "amber" },
-      { id: "depense", label: "Dépense", icon: Wallet, entry: { sens: "depense", categorie: "Déplacements & transport" }, tone: "rose" },
     ],
   },
   detail: {
@@ -173,11 +176,18 @@ export function computeProfileKpis(typeId, ctx) {
   const grossMargin = kpis.ca > 0 ? ((kpis.ca - cogs) / kpis.ca) * 100 : 0;
 
   if (typeId === "services") {
+    const productSales = recettes.filter((t) => t.categorie === "Vente de produits");
+    const productSalesTotal = productSales.reduce((s, t) => s + num(t.montant_base), 0);
+    const services = recettes.filter((t) => t.categorie !== "Vente de produits");
+    const servicesTotal = services.reduce((s, t) => s + num(t.montant_base), 0);
+    const avgService = services.length > 0 ? servicesTotal / services.length : 0;
     return [
-      { id: "avg", label: "Prix moyen d'une prestation", value: formatMontant(avgTicket, devise), sub: `${recettes.length} prestation(s) sur la période`, icon: Briefcase, accent: "border-l-indigo-400" },
+      { id: "avg", label: "Prix moyen d'une prestation", value: formatMontant(avgService, devise), sub: `${services.length} prestation(s) sur la période`, icon: Briefcase, accent: "border-l-indigo-400" },
+      { id: "products", label: "Ventes de produits", value: formatMontant(productSalesTotal, devise), sub: `${productSales.length} vente(s) sur la période`, icon: ShoppingBag, accent: "border-l-emerald-400" },
+      { id: "toCollect", label: "Factures à encaisser", value: locked ? "Premium" : formatMontant(rec.total, devise), sub: locked ? "Suivi des créances clients" : rec.overdueCount ? `${rec.overdueCount} en retard · ${formatMontant(rec.overdueTotal, devise)}` : `${rec.count} facture(s) ouverte(s)`, icon: Receipt, accent: rec.overdueCount ? "border-l-rose-500" : "border-l-amber-400", locked, tab: "credits" },
       { id: "fixed", label: "Charges fixes / mois", value: formatMontant(monthlyFixedCharges(transactions), devise), sub: "Salaires + loyer, moyenne 3 mois", icon: Clock, accent: "border-l-slate-500" },
-      { id: "toCollect", label: "Factures à encaisser", value: locked ? "Premium" : formatMontant(rec.total, devise), sub: locked ? "Suivi des créances clients" : `${rec.count} facture(s) ouverte(s)`, icon: Receipt, accent: "border-l-amber-400", locked, tab: "credits" },
-      { id: "late", label: "Factures en retard", value: locked ? "Premium" : `${rec.overdueCount}`, sub: locked ? "Relances automatiques à repérer" : rec.overdueCount ? `${formatMontant(rec.overdueTotal, devise)} à relancer` : "Aucun retard", icon: AlertTriangle, accent: rec.overdueCount ? "border-l-rose-500" : "border-l-emerald-400", locked, tab: "credits" },
+      { id: "stockValue", label: "Valeur du stock", value: locked ? "Premium" : formatMontant(stock.value, devise), sub: locked ? "Produits et marchandises" : `${stock.count} produit(s) en stock`, icon: Boxes, accent: "border-l-amber-400", locked, tab: "stock" },
+      { id: "restock", label: "À réapprovisionner", value: locked ? "Premium" : `${stock.low.length}`, sub: locked ? "Alertes de rupture" : stock.low.length ? "Produits sous le seuil d'alerte" : "Stock suffisant", icon: PackageX, accent: stock.low.length ? "border-l-rose-500" : "border-l-emerald-400", locked, tab: "stock" },
     ];
   }
   if (typeId === "detail") {
@@ -214,7 +224,7 @@ export function computeProfileAlerts(typeId, ctx) {
   if (premium && typeId === "gros" && sup.soon.length > 0) {
     out.push({ id: "supplier", tone: "amber", text: `${sup.soon.length} paiement(s) fournisseur à effectuer dans les 7 jours.`, tab: "credits" });
   }
-  if (premium && (typeId === "detail" || typeId === "gros") && stock.low.length > 0) {
+  if (premium && (typeId === "services" || typeId === "detail" || typeId === "gros") && stock.low.length > 0) {
     const names = stock.low.slice(0, 3).map((p) => p.name).join(", ");
     out.push({ id: "lowstock", tone: "amber", text: `${stock.low.length} produit(s) sous le seuil d'alerte : ${names}${stock.low.length > 3 ? "…" : ""}.`, tab: "stock" });
   }

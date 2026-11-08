@@ -51,6 +51,8 @@ export default function TransactionForm({ deviseBase, plan, companyId, cashAccou
   const categories = sens === "recette" ? recetteCats : depenseCats;
   const montantBase = (Number(montant) || 0) * (txDevise === deviseBase ? 1 : Number(taux) || 0);
   const selectedProduct = products.find((p) => p.id === productId);
+  // Profil services : le stock ne concerne que les ventes de produits et les achats de marchandise
+  const pickerVisible = plan === "premium" && products.length > 0 && (!profile?.productCategories || profile.productCategories.includes(categorie));
 
   const createAccount = async () => {
     if (!newAccountName.trim()) return;
@@ -81,8 +83,8 @@ export default function TransactionForm({ deviseBase, plan, companyId, cashAccou
       devise: txDevise,
       taux: txDevise === deviseBase ? 1 : Number(taux) || 0,
       montant_base: montantBase,
-      product_id: productId || null,
-      quantity: productId && productQty ? Number(productQty) : null,
+      product_id: pickerVisible ? productId || null : null,
+      quantity: pickerVisible && productId && productQty ? Number(productQty) : null,
       account_id: accountId || null,
     });
     setSaving(false);
@@ -164,7 +166,7 @@ export default function TransactionForm({ deviseBase, plan, companyId, cashAccou
           </div>
         )}
 
-        {plan === "premium" && products.length > 0 && (
+        {pickerVisible && (
           <div className="mb-3 border border-slate-800 rounded-md p-3 bg-slate-800/30">
             <label className="flex items-center gap-1.5 text-xs text-slate-400 mb-1.5"><Package size={12} /> Produit du stock concerné (optionnel)</label>
             <select value={productId} onChange={(e) => { setProductId(e.target.value); setProductQty(""); }}

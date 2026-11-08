@@ -347,8 +347,8 @@ export default function Landing({ onEnter }) {
           {[
             {
               icon: Briefcase, title: "Prestation de services",
-              desc: "Coiffure, consulting, transport, réparation, formation…",
-              points: ["Prestations facturées et prix moyen", "Factures à encaisser et retards à relancer", "Charges fixes face aux recettes du mois"],
+              desc: "Coiffure, garage, consulting, transport, formation…",
+              points: ["Prestations facturées, factures à encaisser", "Vendez aussi des produits : stock synchronisé", "Charges fixes face aux recettes du mois"],
             },
             {
               icon: ShoppingBag, title: "Vente au détail",
