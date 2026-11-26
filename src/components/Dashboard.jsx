@@ -3,7 +3,7 @@ import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell, Legend,
 } from "recharts";
-import { Plus, Trash2, Wallet, TrendingUp, TrendingDown, Percent, Loader2, LogOut, UploadCloud, FileSpreadsheet, FileText, ChevronDown, Building2, Settings, Copy, Check, ShieldAlert, ShieldCheck, X, Users, MessageCircle, Boxes, HandCoins, Lock, Sparkles, Smartphone, BookOpen, Crown, CreditCard, Bell, Scale, FolderLock, LineChart, Landmark, AlertTriangle, Download, Briefcase } from "lucide-react";
+import { Plus, Trash2, Wallet, TrendingUp, TrendingDown, Percent, Loader2, LogOut, UploadCloud, FileSpreadsheet, FileText, ChevronDown, Building2, Settings, Copy, Check, ShieldAlert, ShieldCheck, X, Users, MessageCircle, Boxes, HandCoins, Lock, Sparkles, Smartphone, BookOpen, Crown, CreditCard, Bell, Scale, FolderLock, LineChart, Landmark, AlertTriangle, Download, Briefcase, Pencil } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { TYPES_OP, PROFILS, DEVISES, PALETTE, MOIS_FR, formatMontant, EMPLOYEE_RESTRICTIONS, EMPLOYEE_ALLOWED, PLANS, ROLES, roleLabel, getPermissions, cashAccountTypeLabel, cashAccountTypeIcon } from "../constants";
 import TransactionForm from "./TransactionForm";
@@ -78,6 +78,7 @@ export default function Dashboard({ session, role, plan: initialPlan, premiumExp
   const [biz, setBiz] = useState({ products: [], credits: [] }); // stock et créances, pour les indicateurs du profil
   const [filterType, setFilterType] = useState("tous");
   const [showForm, setShowForm] = useState(false);
+  const [editingTx, setEditingTx] = useState(null); // écriture en cours de modification
   const [showImport, setShowImport] = useState(false);
   const [showCompanyMenu, setShowCompanyMenu] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -478,6 +479,14 @@ export default function Dashboard({ session, role, plan: initialPlan, premiumExp
     }
   };
 
+  // Le stock lié à une écriture est recalculé côté serveur (trigger) : on invalide les copies locales pour le relire.
+  const refreshStockViews = (...productIds) => {
+    if (!productIds.some(Boolean)) return;
+    memSet(`stock:${activeId}`, null);
+    memSet(`prodlite:${activeId}`, null);
+    refreshFinData();
+  };
+
   const removeTransaction = async (t) => {
     if (t._optimistic) return; // envoi en cours (quelques instants) : on évite une suppression qui croiserait l'enregistrement
     if (t._pending) {
@@ -494,7 +503,28 @@ export default function Dashboard({ session, role, plan: initialPlan, premiumExp
       setDialog({ type: "txError", payload: "La suppression n'a pas pu être enregistrée. Réessayez." });
     } else {
       patchTxCache(activeId, (list) => list.filter((x) => x.id !== t.id));
+      refreshStockViews(t.product_id);
     }
+  };
+
+  // Modification : l'écran est mis à jour tout de suite (soldes des comptes, KPI, bilan, analyse se recalculent
+  // car ils dérivent tous de la liste des écritures) ; si le serveur refuse, l'ancienne version revient.
+  const updateTransaction = async (patch) => {
+    const original = editingTx;
+    if (!original) return;
+    const changes = { ...patch };
+    const snapshot = transactions;
+    setTransactions((prev) => prev.map((x) => (x.id === original.id ? { ...x, ...changes } : x)));
+    setEditingTx(null);
+    const { data, error } = await supabase.from("transactions").update(changes).eq("id", original.id).select().single();
+    if (error || !data) {
+      setTransactions(snapshot);
+      setDialog({ type: "txError", payload: "La modification n'a pas pu être enregistrée. Vérifiez votre connexion puis réessayez." });
+      return;
+    }
+    setTransactions((prev) => prev.map((x) => (x.id === original.id ? data : x)));
+    patchTxCache(activeId, (list) => list.map((x) => (x.id === original.id ? data : x)));
+    refreshStockViews(original.product_id, data.product_id);
   };
 
   // ---------- Filtrage ----------
@@ -978,7 +1008,7 @@ export default function Dashboard({ session, role, plan: initialPlan, premiumExp
                   <th className="px-2 py-2 font-medium">Libellé</th>
                   <th className="px-2 py-2 font-medium text-right">Montant</th>
                   <th className="px-2 py-2 font-medium text-right">Contre-valeur</th>
-                  <th className="px-2 py-2 w-8"></th>
+                  <th className="px-2 py-2 w-16"></th>
                 </tr>
               </thead>
               <tbody>
@@ -1010,9 +1040,19 @@ export default function Dashboard({ session, role, plan: initialPlan, premiumExp
                     <td className="px-2 py-2 text-right font-mono text-slate-400 text-xs">{formatMontant(t.montant_base, company.devise_base)}</td>
                     <td className="px-2 py-2 text-right">
                       {isOwner && (
-                        <button onClick={() => removeTransaction(t)} className="text-slate-600 hover:text-rose-400">
-                          <Trash2 size={14} />
-                        </button>
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => setEditingTx(t)}
+                            disabled={t._pending || t._optimistic}
+                            title={t._pending || t._optimistic ? "Disponible une fois l'écriture synchronisée" : "Modifier l'écriture"}
+                            aria-label="Modifier l'écriture"
+                            className="text-slate-600 hover:text-amber-300 disabled:opacity-30 disabled:hover:text-slate-600">
+                            <Pencil size={14} />
+                          </button>
+                          <button onClick={() => setDialog({ type: "deleteTx", payload: t })} title="Supprimer l'écriture" aria-label="Supprimer l'écriture" className="text-slate-600 hover:text-rose-400">
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -1092,6 +1132,25 @@ export default function Dashboard({ session, role, plan: initialPlan, premiumExp
           cashAccounts={cashAccounts} onAddCashAccount={addCashAccount}
           profile={bp.id ? bp : null} preset={formPreset}
           onClose={() => { setShowForm(false); setFormPreset(null); }} onSubmit={addTransaction}
+        />
+      )}
+      {editingTx && (
+        <TransactionForm
+          key={editingTx.id}
+          deviseBase={company.devise_base} plan={plan} companyId={activeId}
+          cashAccounts={cashAccounts} onAddCashAccount={addCashAccount}
+          profile={bp.id ? bp : null} editing={editingTx}
+          onClose={() => setEditingTx(null)} onSubmit={updateTransaction}
+        />
+      )}
+      {dialog?.type === "deleteTx" && (
+        <ConfirmDialog
+          title="Supprimer cette écriture ?"
+          message={`${dialog.payload.sens === "recette" ? "Recette" : "Dépense"} de ${formatMontant(dialog.payload.montant, dialog.payload.devise)} (${dialog.payload.categorie}${dialog.payload.libelle ? " — " + dialog.payload.libelle : ""}) du ${dialog.payload.date}. Les soldes des comptes, les indicateurs${dialog.payload.product_id ? " et le stock lié" : ""} seront recalculés. Cette action est définitive.`}
+          confirmLabel="Supprimer"
+          danger
+          onConfirm={async () => { const t = dialog.payload; setDialog(null); await removeTransaction(t); }}
+          onCancel={() => setDialog(null)}
         />
       )}
       {showImport && <ImportCsv deviseBase={company.devise_base} onClose={() => setShowImport(false)} onImport={importTransactions} />}
