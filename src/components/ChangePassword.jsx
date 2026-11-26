@@ -3,8 +3,8 @@ import { supabase } from "../supabaseClient";
 import { Loader2, KeyRound, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 
 // Changement de mot de passe depuis les Paramètres (utile après une réinitialisation par le support).
-export default function ChangePassword() {
-  const [open, setOpen] = useState(false);
+export default function ChangePassword({ defaultOpen = false, onCancel = null }) {
+  const [open, setOpen] = useState(defaultOpen);
   const [pwd, setPwd] = useState("");
   const [confirm, setConfirm] = useState("");
   const [show, setShow] = useState(false);
@@ -43,19 +43,19 @@ export default function ChangePassword() {
         <>
           <div className="relative">
             <input type={show ? "text" : "password"} required minLength={6} value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder="Nouveau mot de passe"
-              className="w-full bg-slate-800 border border-slate-700 rounded-md px-3 py-2 pr-10 text-sm" />
+              className="w-full bg-slate-800 border border-slate-700 rounded-md px-3 py-3 pr-10 text-base" />
             <button type="button" tabIndex={-1} onClick={() => setShow((v) => !v)} className="absolute right-0 top-0 h-full px-3 text-slate-500 hover:text-slate-300">
               {show ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
           </div>
           <input type={show ? "text" : "password"} required minLength={6} value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Confirmer le mot de passe"
-            className="w-full bg-slate-800 border border-slate-700 rounded-md px-3 py-2 text-sm" />
+            className="w-full bg-slate-800 border border-slate-700 rounded-md px-3 py-3 text-base" />
           {error && <p className="text-xs text-rose-400">{error}</p>}
           <div className="flex gap-2">
             <button type="submit" disabled={loading} className="flex-1 bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-slate-950 font-medium rounded-md py-2 text-sm flex items-center justify-center gap-2">
               {loading && <Loader2 size={13} className="animate-spin" />} Enregistrer
             </button>
-            <button type="button" onClick={() => { setOpen(false); setError(""); }} className="px-3 text-sm text-slate-400 border border-slate-700 rounded-md">Annuler</button>
+            <button type="button" onClick={() => { setOpen(false); setError(""); if (onCancel) onCancel(); }} className="px-3 text-sm text-slate-400 border border-slate-700 rounded-md">{done ? "Fermer" : "Annuler"}</button>
           </div>
         </>
       )}
