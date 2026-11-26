@@ -303,8 +303,8 @@ function AgentForm({ agent, onClose, onSaved }) {
           <input value={notes} onChange={(e) => setNotes(e.target.value)} className={inputCls} placeholder="Ex : Marché Mokolo, Douala" />
         </div>
         <div>
-          <label className="block text-xs text-slate-400 mb-1">E-mail du compte du commercial (pour son espace commercial)</label>
-          <input type="email" value={accountEmail} onChange={(e) => setAccountEmail(e.target.value)} className={inputCls} placeholder="Laisser vide si inchangé" />
+          <label className="block text-xs text-slate-400 mb-1">Compte du commercial : numéro de téléphone ou e-mail (pour son espace commercial)</label>
+          <input value={accountEmail} onChange={(e) => setAccountEmail(e.target.value)} className={inputCls} placeholder="Ex : 6XX XX XX XX — laisser vide si inchangé" />
         </div>
         {!isNew && (
           <label className="flex items-center gap-2 text-sm text-slate-300">
