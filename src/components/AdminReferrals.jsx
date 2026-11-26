@@ -258,6 +258,7 @@ function AgentForm({ agent, onClose, onSaved }) {
   const [rate, setRate] = useState(agent ? Number(agent.commission_rate) : 10);
   const [notes, setNotes] = useState(agent?.notes || "");
   const [active, setActive] = useState(agent?.active ?? true);
+  const [accountEmail, setAccountEmail] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -270,8 +271,13 @@ function AgentForm({ agent, onClose, onSaved }) {
     const { data, error: err } = isNew
       ? await supabase.rpc("admin_create_sales_agent", { p_name: name, p_phone: phone, p_rate: r, p_notes: notes })
       : await supabase.rpc("admin_update_sales_agent", { p_id: agent.id, p_name: name, p_phone: phone, p_rate: r, p_notes: notes, p_active: active });
+    if (err) { setSaving(false); setError(err.message); return; }
+    // Lien avec le compte de connexion du commercial (accès à son espace commercial)
+    if (accountEmail.trim() && data?.id) {
+      const { error: linkErr } = await supabase.rpc("admin_link_agent_account", { p_agent_id: data.id, p_email: accountEmail.trim() });
+      if (linkErr) { setSaving(false); setError("Commercial enregistré, mais le compte n'a pas pu être lié : " + linkErr.message); return; }
+    }
     setSaving(false);
-    if (err) { setError(err.message); return; }
     onSaved(data, isNew);
   };
 
@@ -295,6 +301,10 @@ function AgentForm({ agent, onClose, onSaved }) {
         <div>
           <label className="block text-xs text-slate-400 mb-1">Notes (zone, équipe…)</label>
           <input value={notes} onChange={(e) => setNotes(e.target.value)} className={inputCls} placeholder="Ex : Marché Mokolo, Douala" />
+        </div>
+        <div>
+          <label className="block text-xs text-slate-400 mb-1">E-mail du compte du commercial (pour son espace commercial)</label>
+          <input type="email" value={accountEmail} onChange={(e) => setAccountEmail(e.target.value)} className={inputCls} placeholder="Laisser vide si inchangé" />
         </div>
         {!isNew && (
           <label className="flex items-center gap-2 text-sm text-slate-300">

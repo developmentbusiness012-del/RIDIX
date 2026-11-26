@@ -10,6 +10,7 @@ import { memClear } from "./dataCache";
 import { isPhoneEmail } from "./phoneAuth";
 
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
+const EspaceCommercial = lazy(() => import("./components/EspaceCommercial"));
 // Lien de parrainage d'un commercial (…/?ref=MARC482) : le code est mémorisé et l'inscription s'ouvre directement.
 let arrivedWithReferral = false;
 try {
@@ -104,6 +105,8 @@ export default function App() {
   const [profile, setProfile] = useState(null); // { role, plan, onboarded, isAdmin }
   const [resolving, setResolving] = useState(false);
   const [adminView, setAdminView] = useState(false);
+  const [isAgent, setIsAgent] = useState(false); // compte lié à un commercial parrainage
+  const [agentView, setAgentView] = useState(true); // les commerciaux arrivent sur leur espace
   const [showAuth, setShowAuth] = useState(arrivedWithReferral);
   const [authMode, setAuthMode] = useState(arrivedWithReferral ? "signup" : "signin");
   const [showPaymentReturn, setShowPaymentReturn] = useState(
@@ -114,6 +117,16 @@ export default function App() {
   const resolvedUserRef = useRef(null);
   const inflightRef = useRef(null);
   useEffect(() => { profileRef.current = profile; }, [profile]);
+
+  useEffect(() => {
+    const uid = session?.user?.id;
+    if (!uid) { setIsAgent(false); return; }
+    let cancelled = false;
+    supabase.rpc("is_sales_agent").then(({ data, error }) => {
+      if (!cancelled && !error) setIsAgent(data === true);
+    });
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
 
   const doResolve = useCallback(async (userId) => {
     // Démarrage instantané : on affiche tout de suite le dernier profil connu pendant qu'on le revérifie
@@ -271,6 +284,13 @@ export default function App() {
     />
   );
 
+  if (isAgent && agentView) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400"><Loader2 className="animate-spin" size={18} /></div>}>
+        <EspaceCommercial onOpenAccount={() => setAgentView(false)} onSignOut={() => supabase.auth.signOut()} />
+      </Suspense>
+    );
+  }
   if (profile.role === "owner" && !profile.onboarded) {
     return (
       <>
@@ -292,6 +312,14 @@ export default function App() {
         <Dashboard session={session} role={profile.role} plan={profile.plan} premiumExpiresAt={profile.premiumExpiresAt} isAdmin={profile.isAdmin} onOpenAdmin={() => setAdminView(true)} />
       </Suspense>
       {paymentOverlay}
+      {isAgent && (
+        <button
+          onClick={() => setAgentView(true)}
+          className="fixed bottom-4 left-4 z-40 rounded-full bg-[#D4A017] px-4 py-2 text-sm font-semibold text-[#0F1B2B] shadow-lg"
+        >
+          Espace commercial
+        </button>
+      )}
     </>
   );
 }
