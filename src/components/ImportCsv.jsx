@@ -6,7 +6,7 @@ const TEMPLATE_HEADERS = ["date", "sens", "type_op", "categorie", "libelle", "mo
 const VALID_SENS = ["recette", "depense"];
 const VALID_TYPEOP = ["local", "import", "export", "autre"];
 
-function downloadTemplate() {
+export function downloadTemplate() {
   const example = [
     TEMPLATE_HEADERS.join(","),
     "2026-07-01,recette,local,Vente locale,Ventes boutique,250000,XAF,1",

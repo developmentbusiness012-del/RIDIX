@@ -3,7 +3,7 @@ import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell, Legend,
 } from "recharts";
-import { Plus, Trash2, Wallet, TrendingUp, TrendingDown, Percent, Loader2, LogOut, UploadCloud, FileSpreadsheet, FileText, ChevronDown, Building2, Settings, Copy, Check, ShieldAlert, ShieldCheck, X, Users, MessageCircle, Boxes, HandCoins, Lock, Sparkles, Smartphone, BookOpen, Crown, CreditCard, Bell, Scale, FolderLock, LineChart, Landmark, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, Wallet, TrendingUp, TrendingDown, Percent, Loader2, LogOut, UploadCloud, FileSpreadsheet, FileText, ChevronDown, Building2, Settings, Copy, Check, ShieldAlert, ShieldCheck, X, Users, MessageCircle, Boxes, HandCoins, Lock, Sparkles, Smartphone, BookOpen, Crown, CreditCard, Bell, Scale, FolderLock, LineChart, Landmark, AlertTriangle, Download, Briefcase } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { TYPES_OP, PROFILS, DEVISES, PALETTE, MOIS_FR, formatMontant, EMPLOYEE_RESTRICTIONS, EMPLOYEE_ALLOWED, PLANS, ROLES, roleLabel, getPermissions, cashAccountTypeLabel, cashAccountTypeIcon } from "../constants";
 import TransactionForm from "./TransactionForm";
@@ -37,6 +37,7 @@ const prefetchPanel = (id) => {
 };
 import InstallAppTab from "./InstallAppTab";
 import InstallFloatingCTA from "./InstallFloatingCTA";
+import DownloadsSection from "./DownloadsSection";
 import UserGuide from "./UserGuide";
 import EmployeeKpiModal from "./EmployeeKpiModal";
 import PremiumPlanPicker from "./PremiumPlanPicker";
@@ -57,7 +58,7 @@ import { memGet, memSet } from "../dataCache";
 
 const monthKey = (d) => d.slice(0, 7);
 
-export default function Dashboard({ session, role, plan: initialPlan, premiumExpiresAt, isAdmin, onOpenAdmin }) {
+export default function Dashboard({ session, role, plan: initialPlan, premiumExpiresAt, isAdmin, onOpenAdmin, isAgent = false, onOpenAgent }) {
   const isOwner = role === "owner";
   const perms = getPermissions(role, isOwner);
   // Démarrage instantané : si cet appareil connaît déjà les entreprises de l'utilisateur, on les affiche
@@ -1108,6 +1109,13 @@ export default function Dashboard({ session, role, plan: initialPlan, premiumExp
           onUpdateEmployeeRole={updateEmployeeRole}
           onUpdateCompany={updateCompany}
           onDeleteAccount={deleteAccount}
+          isAgent={isAgent}
+          isAdmin={isAdmin}
+          onOpenAgent={() => { setShowSettings(false); onOpenAgent && onOpenAgent(); }}
+          onOpenAdmin={() => { setShowSettings(false); onOpenAdmin && onOpenAdmin(); }}
+          onExportExcel={() => exportExcel(filtered, company, exportContext)}
+          onExportPdf={() => exportPdf(filtered, company, kpis, exportContext)}
+          onGoTab={(id) => { setShowSettings(false); goTab(id); }}
           onClose={() => setShowSettings(false)}
         />
       )}
@@ -1200,7 +1208,7 @@ export default function Dashboard({ session, role, plan: initialPlan, premiumExp
   );
 }
 
-function SettingsPanel({ company, plan, session, premiumExpiresAt, employees, onChangePlan, onRemoveEmployee, onUpdateEmployeeRole, onUpdateCompany, onDeleteAccount, onClose, planActionError }) {
+function SettingsPanel({ company, plan, session, premiumExpiresAt, employees, onChangePlan, onRemoveEmployee, onUpdateEmployeeRole, onUpdateCompany, onDeleteAccount, onClose, planActionError, isAgent, isAdmin, onOpenAgent, onOpenAdmin, onExportExcel, onExportPdf, onGoTab }) {
   const [copied, setCopied] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [viewingEmployee, setViewingEmployee] = useState(null);
@@ -1216,6 +1224,7 @@ function SettingsPanel({ company, plan, session, premiumExpiresAt, employees, on
     { id: "general", label: "Général", icon: Building2 },
     { id: "abonnement", label: "Abonnement", icon: CreditCard },
     { id: "equipe", label: "Équipe", icon: Users },
+    { id: "telechargements", label: "Téléchargements", icon: Download },
   ];
 
   return (
@@ -1239,6 +1248,16 @@ function SettingsPanel({ company, plan, session, premiumExpiresAt, employees, on
         <div className="p-5">
           {tab === "general" && (
             <div className="space-y-5">
+              {isAgent && (
+                <button onClick={onOpenAgent}
+                  className="w-full flex items-center gap-3 bg-amber-400/10 border border-amber-400/40 hover:bg-amber-400/15 rounded-md px-3 py-3 text-left transition-colors">
+                  <Briefcase size={18} className="text-amber-400 shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-sm text-slate-50 font-medium">Espace commercial</span>
+                    <span className="block text-[11px] text-slate-400">Vos filleuls, commissions et versements de parrainage</span>
+                  </span>
+                </button>
+              )}
               <button onClick={() => setShowGuide(true)}
                 className="w-full flex items-center gap-2.5 border border-slate-700 hover:border-amber-400/50 hover:bg-slate-800/50 rounded-md px-3 py-2.5 text-sm text-slate-200 transition-colors">
                 <BookOpen size={16} className="text-amber-400" /> Guide d'utilisation
@@ -1342,6 +1361,12 @@ function SettingsPanel({ company, plan, session, premiumExpiresAt, employees, on
                 </div>
               </div>
             </div>
+          )}
+
+          {tab === "telechargements" && (
+            <DownloadsSection plan={plan} isAgent={isAgent} isAdmin={isAdmin}
+              onExportExcel={onExportExcel} onExportPdf={onExportPdf} onGoTab={onGoTab}
+              onUpgrade={() => setTab("abonnement")} onOpenAgent={onOpenAgent} onOpenAdmin={onOpenAdmin} />
           )}
 
           {tab === "equipe" && (

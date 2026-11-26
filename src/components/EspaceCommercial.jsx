@@ -91,6 +91,22 @@ export default function EspaceCommercial({ onOpenAccount, onSignOut }) {
     `Gérez vos finances et préparez vos dossiers de crédit avec RIDIX. Inscrivez-vous avec mon code ${agent.code} : ${link}`
   )}`;
 
+  const exportCsv = () => {
+    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [
+      ["Type", "Date", "Entreprise / note", "Plan", "Actif", "Montant FCFA"].map(esc).join(";"),
+      ...referrals.map((r) => ["Filleul", new Date(r.created_at).toLocaleDateString("fr-FR"), r.company || "", r.plan, r.active ? "oui" : "non", r.commission].map(esc).join(";")),
+      ...payouts.map((p) => ["Versement", new Date(p.paid_at).toLocaleDateString("fr-FR"), p.note || "", "", "", p.amount].map(esc).join(";")),
+    ];
+    const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `parrainage_${agent.code}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(agent.code);
@@ -141,6 +157,9 @@ export default function EspaceCommercial({ onOpenAccount, onSignOut }) {
           </span>
           <button onClick={copy} className="rounded-lg bg-[#0F1B2B] px-4 py-2 text-sm font-medium text-white">
             {copied ? "Code copié" : "Copier le code"}
+          </button>
+          <button onClick={exportCsv} className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-[#0F1B2B] ring-1 ring-slate-300">
+            Télécharger mes chiffres (CSV)
           </button>
           <a href={whatsapp} target="_blank" rel="noreferrer" className="rounded-lg bg-[#1E5F4A] px-4 py-2 text-sm font-medium text-white">
             Partager sur WhatsApp

@@ -309,17 +309,9 @@ export default function App() {
   return (
     <>
       <Suspense fallback={<div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400"><Loader2 className="animate-spin" size={18} /></div>}>
-        <Dashboard session={session} role={profile.role} plan={profile.plan} premiumExpiresAt={profile.premiumExpiresAt} isAdmin={profile.isAdmin} onOpenAdmin={() => setAdminView(true)} />
+        <Dashboard session={session} role={profile.role} plan={profile.plan} premiumExpiresAt={profile.premiumExpiresAt} isAdmin={profile.isAdmin} onOpenAdmin={() => setAdminView(true)} isAgent={isAgent} onOpenAgent={() => setAgentView(true)} />
       </Suspense>
       {paymentOverlay}
-      {isAgent && (
-        <button
-          onClick={() => setAgentView(true)}
-          className="fixed bottom-4 left-4 z-40 rounded-full bg-[#D4A017] px-4 py-2 text-sm font-semibold text-[#0F1B2B] shadow-lg"
-        >
-          Espace commercial
-        </button>
-      )}
     </>
   );
 }
